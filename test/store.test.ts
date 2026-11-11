@@ -75,6 +75,19 @@ describe("list items", () => {
   });
 });
 
+describe("an order the list named by its pack", () => {
+  test("is kept under the pack until the order id shows up, then its row goes", () => {
+    const store = memoryStore();
+    store.upsertListItems([item("200", "pack:200k", { purchaseDate: undefined, purchaseDateLabel: "", status: "Em preparação" })], "2026-11-11T00:00:00Z");
+    expect(store.productsOf("200").map((p) => p.order_id)).toEqual(["pack:200k"]);
+    expect(store.getPurchase("200")?.date_label).toBeNull();
+
+    store.upsertListItems([item("200", "201", { purchaseDateLabel: "10 de nov." })], "2026-11-20T00:00:00Z");
+    expect(store.productsOf("200").map((p) => p.order_id)).toEqual(["201"]);
+    expect(store.getPurchase("200")?.date_label).toBe("10 de nov.");
+  });
+});
+
 describe("detail", () => {
   test("stores the purchase-level facts once and prices per product", () => {
     const store = memoryStore();

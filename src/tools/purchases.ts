@@ -330,7 +330,7 @@ export const getPurchase = defineTool({
     const { products, unmatchedRows } = mergeProducts(listItems, detail.products, {
       orderId: ids.orderId,
       title: detail.queriedProductTitle,
-    });
+    }, detail.money);
 
     let invoices: InvoiceOverview[] | undefined;
     if (args.includeInvoice !== false && detail.invoiceOrderIds.length > 0) {

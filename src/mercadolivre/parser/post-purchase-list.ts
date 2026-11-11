@@ -8,9 +8,14 @@ import { parseBrl } from "./rich.js";
 // in one line of text. The list no longer shows the quantity, the delivery or
 // the shipment: those stay whatever the cache or the detail page already knows.
 
-const DETAIL_URL = /\/post-purchase\/my-purchases\/(\d+)\/status\?packId=(\d+)&orderId=(\d+)/;
+// A purchase not delivered yet links its detail by pack alone (`order_id` comes empty): the pack stands in for the order.
+const DETAIL_URL = /\/post-purchase\/my-purchases\/(\d+)\/status\?packId=(\d+)(?:&orderId=(\d+))?/;
 const BOUGHT = /comprado em\s+(.+?)\s*(?:\|\s*(.+))?$/i;
 const ITEM_ID = /MLB-?(\d+)/;
+
+/** The cache key of an order the list names only by its pack; never sent to the site as an order id. */
+export const packOnlyOrderId = (packId: string): string => `pack:${packId}`;
+export const isPackOnly = (orderId: string): boolean => orderId.startsWith("pack:");
 
 type Click = { redirectUrl?: string; tracking?: { data?: { vertical_case_id?: string } } };
 
@@ -34,6 +39,19 @@ function statusOf(code: string | undefined): string | undefined {
   return code;
 }
 
+/** The screen-reader label is "title, then the row's other texts": the title ends where the first of them starts. */
+function titleOfLabel(row: Brick, paragraphs: string[]): string {
+  const label = String((row.data as { srLabel?: unknown } | undefined)?.srLabel ?? "");
+  const others = [...walk(row)]
+    .flatMap((brick) => [(brick.data as { accessibility?: unknown } | undefined)?.accessibility])
+    .filter((text): text is string => typeof text === "string")
+    .concat(paragraphs)
+    .map((text) => text.trim())
+    .filter((text) => text !== "");
+  const cuts = others.map((text) => label.indexOf(`, ${text}`)).filter((at) => at > 0);
+  return (cuts.length > 0 ? label.slice(0, Math.min(...cuts)) : label).trim();
+}
+
 function toListItem(row: Brick, now: Date): PurchaseListItem | undefined {
   const links = clicks(row);
   const detail = links.find((click) => DETAIL_URL.test(click.redirectUrl ?? ""));
@@ -46,16 +64,18 @@ function toListItem(row: Brick, now: Date): PurchaseListItem | undefined {
   const itemUrl = links.map((click) => click.redirectUrl).find((url) => url && !DETAIL_URL.test(url) && ITEM_ID.test(url));
   const code = detail.tracking?.data?.vertical_case_id;
   const image = [...walk(row)].find((brick) => uiTypeOf(brick) === "image")?.data as { path?: string } | undefined;
-  const title = paragraphs.find((text) => !BOUGHT.test(text)) ?? "";
+  // Not delivered yet: no "Comprado em" line, the paragraphs are the status and the arrival, the title is only in the label.
+  const title = bought ? (paragraphs.find((text) => !BOUGHT.test(text)) ?? "") : titleOfLabel(row, paragraphs);
 
   return {
     purchaseId: ids[1] as string,
     packId: ids[2] as string,
-    orderId: ids[3] as string,
+    orderId: ids[3] ?? packOnlyOrderId(ids[2] as string),
     verticalId: code?.split("_")[0],
     purchaseDate: parsePtBrDate(dateLabel, now),
     purchaseDateLabel: dateLabel,
-    status: statusOf(code),
+    status: bought ? statusOf(code) : (paragraphs[0] ?? statusOf(code)),
+    ...(bought || !paragraphs[1] ? {} : { deliveryHeadline: paragraphs[1] }),
     isFull: false,
     productTitle: title,
     quantity: 1,

@@ -1,6 +1,7 @@
 import type { Database } from "bun:sqlite";
 import { normalizeTitle, type MergedProduct } from "../mercadolivre/merge.js";
 import { groupPurchases } from "../mercadolivre/parser/list.js";
+import { isPackOnly, packOnlyOrderId } from "../mercadolivre/parser/post-purchase-list.js";
 import type {
   DetailPage,
   InvoiceOverview,
@@ -158,6 +159,8 @@ export function createStore(db: Database): Store {
   }
 
   function upsertProduct(item: PurchaseListItem): void {
+    // The order id arrived (the purchase moved on): the row the pack stood in for goes.
+    if (!isPackOnly(item.orderId)) run("DELETE FROM products WHERE order_id = ?", packOnlyOrderId(item.packId));
     run(
       `INSERT INTO products (order_id, purchase_id, pack_id, shipment_id, item_id, title, title_norm, quantity,
          status, delivery_headline, delivered_at, is_full, image_url, item_url, detail_url, paid_cents)
@@ -202,7 +205,7 @@ export function createStore(db: Database): Store {
                date_label = COALESCE(purchases.date_label, excluded.date_label),
                status = COALESCE(excluded.status, purchases.status), is_full = MAX(excluded.is_full, purchases.is_full), list_seen_at = excluded.list_seen_at`,
             group.purchaseId, group.detailRef.packId, group.detailRef.orderId, orNull(first.shipmentId),
-            orNull(first.verticalId), orNull(group.purchaseDate), group.purchaseDateLabel,
+            orNull(first.verticalId), orNull(group.purchaseDate), group.purchaseDateLabel || null,
             orNull(group.status), flag(group.products.some((product) => product.isFull)), seenAt,
           );
         }

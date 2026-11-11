@@ -3,6 +3,7 @@ import type { InvoicesApi } from "../mercadolivre/api/invoices.js";
 import type { PurchasesApi } from "../mercadolivre/api/purchases.js";
 import { mergeProducts } from "../mercadolivre/merge.js";
 import { parseDetailPage } from "../mercadolivre/parser/detail.js";
+import { isPackOnly } from "../mercadolivre/parser/post-purchase-list.js";
 import type { BrickStack, DetailPage, ListPage, PurchaseListItem } from "../mercadolivre/types.js";
 import type { ProductRow, Store } from "../cache/repo.js";
 
@@ -215,7 +216,7 @@ async function syncInvoices(
     const purchase = ctx.store.getPurchase(purchaseId);
     const flagged = new Set<string>(JSON.parse(purchase?.invoice_order_ids ?? "[]") as string[]);
     for (const product of ctx.store.productsOf(purchaseId)) {
-      if (existing.has(product.order_id)) continue;
+      if (existing.has(product.order_id) || isPackOnly(product.order_id)) continue;
       if (fresh.has(purchaseId) || flagged.has(product.order_id)) {
         purchaseOf.set(product.order_id, purchaseId);
       }

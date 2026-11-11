@@ -2,6 +2,7 @@ import { UpstreamError } from "../../core/errors.js";
 import { LIST_PAGE_URL, type MeliHttp } from "../../core/http.js";
 import { parseDetailPage } from "../parser/detail.js";
 import { parseListPage } from "../parser/list.js";
+import { isPackOnly } from "../parser/post-purchase-list.js";
 import {
   detailBrickStack,
   extractNordicCtx,
@@ -47,7 +48,8 @@ export function detailUrl(ids: DetailIds): string {
   for (const key of ["purchaseId", "packId", "orderId"] as const) {
     if (!ids[key]) throw new Error(`A página de detalhe precisa de ${key}: purchaseId, packId e orderId vêm juntos de um item da lista`);
   }
-  return `${MYACCOUNT_URL}/post-purchase/my-purchases/${ids.purchaseId}/status?packId=${ids.packId}&orderId=${ids.orderId}`;
+  const order = isPackOnly(ids.orderId) ? "" : `&orderId=${ids.orderId}`;
+  return `${MYACCOUNT_URL}/post-purchase/my-purchases/${ids.purchaseId}/status?packId=${ids.packId}${order}`;
 }
 
 export type PurchasesApi = {

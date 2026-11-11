@@ -39,10 +39,11 @@ export function normalizeTitle(title: string): string {
     .trim();
 }
 
-function build(item: PurchaseListItem | undefined, row: DetailProduct | undefined): MergedProduct {
-  // The redesigned list shows no quantity (always 1) and the ticket no paid value: each brings its half.
+function build(item: PurchaseListItem | undefined, row: DetailProduct | undefined, redesigned = false): MergedProduct {
+  // The redesigned list shows no quantity (always 1) and the ticket no paid value: each brings its half. A purchase not
+  // delivered yet shows no value on the list either: its line price stands in, before coupons, and is settled below.
   const quantity = Math.max(item?.quantity ?? 0, row?.quantity ?? 0, 1);
-  const paidCents = row?.paidCents ?? item?.paidCents;
+  const paidCents = row?.paidCents ?? item?.paidCents ?? (redesigned ? row?.listCents : undefined);
   return {
     orderId: item?.orderId,
     packId: item?.packId,
@@ -130,8 +131,16 @@ export function mergeProducts(
     }
   }
 
+  // The redesigned ticket lists every product, and the list may name one differently ("Cabo Adaptador Xlr" / "Kit 5
+  // Cabos Xlr"): with both sides complete and exactly one of each left, they are the same product.
+  const redesigned = rows.length > 0 && rows.every((row) => row.paidCents === undefined);
+  const [lastItem] = remaining;
+  if (redesigned && rows.length === listItems.length && remaining.size === 1 && unmatchedRows.length === 1 && lastItem !== undefined) {
+    matches.set(lastItem, unmatchedRows.pop() as DetailProduct);
+  }
+
   return {
-    products: settlePaid(listItems.map((item, index) => build(item, matches.get(index))), rows, money),
+    products: settlePaid(listItems.map((item, index) => build(item, matches.get(index), redesigned)), rows, money),
     unmatchedRows,
   };
 }

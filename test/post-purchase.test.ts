@@ -29,6 +29,25 @@ function row(p: string, a: string, o: string, title: string, line: string, item?
   };
 }
 
+/** A purchase not delivered yet (seen 2026-11-11): the detail link has no order, no "Comprado em", the title only in the label. */
+function preparing(p: string, a: string, title: string, arrival: string, full = false): Brick {
+  const t = tracking(p, a, "", "SHIPPING");
+  const url = `https://myaccount.mercadolivre.com.br/post-purchase/my-purchases/${p}/status?packId=${a}`;
+  return {
+    uiType: "list-item",
+    id: `list-row-${a}`,
+    data: { srLabel: `${title}${full ? ", Mercado Envios Full" : ""}, Em preparação, ${arrival}` },
+    bricks: [
+      { uiType: "button", id: `b1-${a}`, data: { actions: go(url, t) }, bricks: [{ uiType: "image", id: `i-${a}`, data: { path: `https://img.test/${a}.jpg` } }] },
+      { uiType: "button", id: `b2-${a}`, data: { actions: go(url, t) }, bricks: [
+        para(`s-${a}`, "Em preparação"),
+        ...(full ? [{ uiType: "text", id: `f-${a}`, data: { icon: "Full", accessibility: "Mercado Envios Full" } }] : []),
+        para(`e-${a}`, arrival),
+      ] },
+    ],
+  };
+}
+
 const AD: Brick = { uiType: "list-item", id: "list-item-ad", data: {}, bricks: [{ uiType: "advertising", id: "ad", data: {} }] };
 
 function page(rows: Brick[], opts: { page?: number; more?: boolean } = {}): unknown[] {
@@ -55,6 +74,23 @@ describe("post-purchase list", () => {
       purchaseDate: "2026-09-20", purchaseDateLabel: "20 de set.", paidCents: 106209, status: "Entregue", verticalId: "SHIPPING",
       itemId: "MLB123", itemUrl: "https://produto.test/MLB-123-nome-_JM", imageUrl: "https://img.test/30.jpg", detailUrl: DETAIL("10", "20", "30"),
     });
+  });
+
+  test("a purchase not delivered yet: the pack stands in for the order, the label gives the title, the paragraphs the status", () => {
+    const { items } = listOf(page([
+      preparing("10", "21", "Kit Com 10 Plug Conector P10, Mono", "Chegará amanhã", true),
+      preparing("10", "22", "Microfone Duplo Sem Fio", "Chegará entre 13 e 14 de novembro "),
+    ]));
+    expect(items).toHaveLength(2);
+    expect(items[0]).toMatchObject({
+      purchaseId: "10", packId: "21", orderId: "pack:21", productTitle: "Kit Com 10 Plug Conector P10, Mono",
+      status: "Em preparação", deliveryHeadline: "Chegará amanhã", purchaseDateLabel: "", imageUrl: "https://img.test/21.jpg",
+    });
+    expect(items[0]?.purchaseDate).toBeUndefined();
+    expect(items[0]?.paidCents).toBeUndefined();
+    expect(items[1]).toMatchObject({ orderId: "pack:22", productTitle: "Microfone Duplo Sem Fio", deliveryHeadline: "Chegará entre 13 e 14 de novembro" });
+    // The site gets the pack alone, as its own link does.
+    expect(detailUrl({ purchaseId: "10", packId: "21", orderId: "pack:21" })).toBe("https://myaccount.mercadolivre.com.br/post-purchase/my-purchases/10/status?packId=21");
   });
 
   test("a date with a year, a whole-real value, no repurchase button and a cancelled code", () => {
@@ -320,6 +356,23 @@ describe("post-purchase merge", () => {
   test("shipping and interest are not the products' price", () => {
     const { products } = mergeProducts([{ ...item, paidCents: 2000 }], [], undefined, money({ totalCents: 2700, shippingCents: 500, interestCents: 200 }));
     expect(products[0]?.paidCents).toBe(2000);
+  });
+
+  test("not delivered yet: no value on the list, the ticket's line prices are settled to the total, the odd name pairs last", () => {
+    const pending = (orderId: string, productTitle: string): PurchaseListItem => ({ ...item, orderId, productTitle, paidCents: undefined });
+    const rows = [
+      { title: "Mesa De Som", quantity: 1, listCents: 309700, variations: {} },
+      { title: "Kit 5 Cabos Xlr 5m", quantity: 1, listCents: 13984, variations: {} },
+      { title: "Kit Com 10 Plug", quantity: 2, listCents: 9800, variations: {} },
+    ];
+    const items = [pending("pack:1", "Mesa De Som"), pending("pack:2", "Cabo Adaptador Xlr Fêmea Macho"), pending("pack:3", "Kit Com 10 Plug")];
+    const { products, unmatchedRows } = mergeProducts(items, rows, undefined, money({ totalCents: 297000, shippingCents: 0 }));
+    expect(unmatchedRows).toEqual([]);
+    expect(products.map((p) => [p.orderId, p.title, p.quantity, p.listCents])).toEqual([
+      ["pack:1", "Mesa De Som", 1, 309700], ["pack:2", "Kit 5 Cabos Xlr 5m", 1, 13984], ["pack:3", "Kit Com 10 Plug", 2, 9800],
+    ]);
+    expect(products.reduce((sum, p) => sum + (p.paidCents ?? 0), 0)).toBe(297000);
+    expect(products.every((p) => p.priceSource === "detail")).toBe(true);
   });
 
   test("a value the old pages read per line is never touched", () => {
