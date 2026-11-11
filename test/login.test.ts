@@ -77,7 +77,7 @@ describe("interactiveLogin", () => {
     expect(calls.launch[0]?.options).toMatchObject({ headless: false, executablePath: CHROME.executablePath });
     expect(calls.launch[0]?.options.channel).toBeUndefined();
     expect(calls.goto).toEqual([LIST_PAGE_URL]);
-    expect(calls.waited).toEqual(["[id^=list_item_]"]);
+    expect(calls.waited).toEqual(["[id^=list_item_], [id^=list-row-]"]);
     expect(calls.closed).toBe(1);
 
     const reloaded = createSessionStore({ sessionPath: ctx.config.sessionPath, keyPath: ctx.config.keyPath });

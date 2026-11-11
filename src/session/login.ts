@@ -54,7 +54,8 @@ export type LoginResult = {
   sessionFile: string;
 };
 
-const LIST_ITEM_SELECTOR = "[id^=list_item_]";
+// The old list's rows, or the redesigned one's (2026-11).
+const LIST_ITEM_SELECTOR = "[id^=list_item_], [id^=list-row-]";
 export const LOGIN_TIMEOUT_MS = 5 * 60_000;
 
 export const PLAYWRIGHT_HINT =
