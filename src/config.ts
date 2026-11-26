@@ -9,8 +9,8 @@ import { Value } from "@sinclair/typebox/value";
 // prefix); no `.env` file is read. Nothing is required: without a session the
 // tools fail with an actionable SessionError at call time, not at boot (NFR-9).
 
-/** Chromium-based browsers whose cookie store can be imported (macOS). */
-export const IMPORT_BROWSERS = ["dia", "arc", "chrome", "chromium", "brave", "edge"] as const;
+/** Browsers whose cookie store can be imported (macOS): Nook (WebKit) and Chromium-based ones. */
+export const IMPORT_BROWSERS = ["nook", "dia", "arc", "chrome", "chromium", "brave", "edge"] as const;
 export type ImportBrowser = (typeof IMPORT_BROWSERS)[number];
 
 export const SESSION_KEY_BYTES = 32;

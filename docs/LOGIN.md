@@ -35,8 +35,13 @@ mercadolivre login
 ## Importando de um navegador já logado (macOS)
 
 ```sh
-mercadolivre login --from-browser chrome    # dia | arc | chrome | chromium | brave | edge
+mercadolivre login --from-browser chrome    # nook | dia | arc | chrome | chromium | brave | edge
 ```
+
+No Nook (WebKit), lê os cookies que ele grava sem criptografia em
+`~/Library/WebKit/com.gstudios.nook` e os de sessão em
+`~/Library/Application Support/com.gstudios.nook/SessionCookies`; a sessão usa o
+user agent do Safari instalado, como o Nook. Sem Keychain, sem diálogo.
 
 O Chromium no macOS cifra os cookies com uma chave guardada no Keychain
 ("Chrome Safe Storage"). O comando pede essa chave ao sistema (o macOS mostra o
