@@ -25,7 +25,7 @@ export const login = defineTool({
     from_browser: Type.Optional(
       Type.Union(
         IMPORT_BROWSERS.map((browser) => Type.Literal(browser)),
-        { description: "Importa os cookies de um navegador já logado (só macOS; Nook direto, os Chromium via Keychain) em vez de abrir uma janela" },
+        { description: "Importa os cookies de um navegador já logado (só macOS) em vez de abrir uma janela" },
       ),
     ),
   }),

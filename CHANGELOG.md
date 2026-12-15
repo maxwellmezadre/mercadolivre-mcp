@@ -15,6 +15,11 @@ versionamento [SemVer](https://semver.org/lang/pt-BR/).
 - Compras novas: o valor pago por produto parte do valor da lista (antes do cupom) e é acertado ao total da compra.
 - Compras novas não trazem mais o texto e a data de entrega nem o `shipmentId`, que a lista deixou de mostrar. O vendedor pode vir sem nome quando a página mostra só o assistente de mensagens.
 - Uma passada de lista não apaga mais a quantidade, a situação, a entrega, o preço ou a data que o cache já sabia.
+- `bun run setup` registra `MERCADOLIVRE_IMPORT_BROWSER=chrome` quando o Google Chrome está instalado.
+
+### Removed
+
+- Importação de sessão do Arc e do Brave (`--from-browser` e `MERCADOLIVRE_IMPORT_BROWSER` aceitam só `chrome`, `chromium` e `edge`), e o Brave na lista de navegadores que a janela de login usa.
 
 ## [0.2.0] - 2026-09-07
 

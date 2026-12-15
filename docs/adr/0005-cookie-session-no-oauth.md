@@ -17,9 +17,8 @@ de cookies de um navegador já logado pelo Keychain do macOS, ou
 recebido é absorvido e persistido; a expiração é detectada pelo redirect para
 `/jms/.../lgz/login` ou pela página de login com HTTP 200.
 
-Safari, Firefox e Arc não servem para a janela de login (outros motores, ou
-Chromium sem DevTools); a ferramenta avisa e usa outro navegador compatível
-instalado, e o Arc entra pela importação.
+Safari e Firefox não servem para a janela de login (outros motores); a
+ferramenta avisa e usa outro navegador compatível instalado.
 
 ## Consequências
 

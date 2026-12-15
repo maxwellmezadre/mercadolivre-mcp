@@ -2,8 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { detectDefaultBrowser, resolveLoginBrowser, type Probe } from "../src/session/browser.js";
 
 // The login opens the user's DEFAULT browser when Playwright can drive it
-// (Chrome, Brave, Edge, Vivaldi, Chromium...). Safari and Firefox are other
-// engines; Arc and Dia are Chromium based but expose no DevTools connection.
+// (Chrome, Edge, Vivaldi, Chromium...). Safari and Firefox are other engines.
 // Those cases fall back to an installed drivable browser with a warning, or
 // tell the user what to install. Everything OS-bound goes through a probe.
 
@@ -56,17 +55,17 @@ function probeFor(opts: {
 }
 
 const CHROME: App = { id: "com.google.Chrome", exe: "Google Chrome", name: "Google Chrome" };
-const ARC: App = { id: "company.thebrowser.Browser", exe: "Arc", name: "Arc" };
+const FIREFOX: App = { id: "org.mozilla.firefox", exe: "firefox", name: "Firefox" };
 const SAFARI: App = { id: "com.apple.Safari", exe: "Safari", name: "Safari" };
-const BRAVE: App = { id: "com.brave.Browser", exe: "Brave Browser", name: "Brave Browser" };
+const EDGE: App = { id: "com.microsoft.edgemac", exe: "Microsoft Edge", name: "Microsoft Edge" };
 
 describe("macOS default browser", () => {
   test("uses the default browser when Playwright can drive it (lowercase id in the plist)", () => {
-    const probe = probeFor({ https: "com.brave.browser", apps: { "/Applications/Brave Browser.app": BRAVE, "/Applications/Google Chrome.app": CHROME }, spotlight: false });
+    const probe = probeFor({ https: "com.microsoft.edgemac", apps: { "/Applications/Microsoft Edge.app": EDGE, "/Applications/Google Chrome.app": CHROME }, spotlight: false });
 
     const { browser, warnings } = resolveLoginBrowser({}, probe);
 
-    expect(browser).toEqual({ name: "Brave Browser", id: "com.brave.Browser", appPath: "/Applications/Brave Browser.app", executablePath: "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser" });
+    expect(browser).toEqual({ name: "Microsoft Edge", id: "com.microsoft.edgemac", appPath: "/Applications/Microsoft Edge.app", executablePath: "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" });
     expect(warnings).toEqual([]);
   });
 
@@ -79,33 +78,33 @@ describe("macOS default browser", () => {
     expect(scan.browser.executablePath).toBe(spotlight.browser.executablePath);
   });
 
-  test("Arc as default: cannot be automated, so an installed Chrome is used with a warning", () => {
-    const probe = probeFor({ https: "company.thebrowser.browser", apps: { "/Applications/Arc.app": ARC, "/Applications/Google Chrome.app": CHROME }, spotlight: false });
+  test("Firefox as default: cannot be automated, so an installed Chrome is used with a warning", () => {
+    const probe = probeFor({ https: "org.mozilla.firefox", apps: { "/Applications/Firefox.app": FIREFOX, "/Applications/Google Chrome.app": CHROME }, spotlight: false });
 
-    expect(detectDefaultBrowser(probe)).toMatchObject({ name: "Arc", compatible: false, reason: expect.stringMatching(/DevTools/) });
+    expect(detectDefaultBrowser(probe)).toMatchObject({ name: "Firefox", compatible: false, reason: expect.stringMatching(/Chromium/) });
     const { browser, warnings } = resolveLoginBrowser({}, probe);
     expect(browser.name).toBe("Google Chrome");
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toMatch(/Arc/);
+    expect(warnings[0]).toMatch(/Firefox/);
     expect(warnings[0]).toMatch(/não é compatível/i);
-    expect(warnings[0]).toMatch(/DevTools/);
+    expect(warnings[0]).toMatch(/Chromium/);
     expect(warnings[0]).toMatch(/Google Chrome/);
   });
 
   test("no https handler means Safari: warns and falls back to an installed drivable browser", () => {
-    const probe = probeFor({ https: null, apps: { "/Applications/Safari.app": SAFARI, "/Applications/Brave Browser.app": BRAVE } });
+    const probe = probeFor({ https: null, apps: { "/Applications/Safari.app": SAFARI, "/Applications/Microsoft Edge.app": EDGE } });
 
     expect(detectDefaultBrowser(probe)).toMatchObject({ name: "Safari", compatible: false });
     const { browser, warnings } = resolveLoginBrowser({}, probe);
-    expect(browser.name).toBe("Brave Browser");
+    expect(browser.name).toBe("Microsoft Edge");
     expect(warnings[0]).toMatch(/Safari.*não é compatível/i);
-    expect(warnings[0]).toMatch(/Brave Browser/);
+    expect(warnings[0]).toMatch(/Microsoft Edge/);
   });
 
   test("tells the user to install Chrome or another drivable browser when none is available", () => {
-    const probe = probeFor({ https: "org.mozilla.firefox", apps: { "/Applications/Firefox.app": { id: "org.mozilla.firefox", exe: "firefox", name: "Firefox" }, "/Applications/Safari.app": SAFARI } });
+    const probe = probeFor({ https: "org.mozilla.firefox", apps: { "/Applications/Firefox.app": FIREFOX, "/Applications/Safari.app": SAFARI } });
 
-    expect(() => resolveLoginBrowser({}, probe)).toThrow(/Firefox.*não é compatível[\s\S]*Google Chrome[\s\S]*Brave/);
+    expect(() => resolveLoginBrowser({}, probe)).toThrow(/Firefox.*não é compatível[\s\S]*Google Chrome[\s\S]*Microsoft Edge/);
   });
 
   test("an unknown browser is not trusted; the message points at the override", () => {
@@ -117,12 +116,12 @@ describe("macOS default browser", () => {
 
 describe("override", () => {
   test("accepts an .app path, an executable path or a bundle id", () => {
-    const apps = { "/Applications/Brave Browser.app": BRAVE, "/Applications/Google Chrome.app": CHROME };
-    const app = resolveLoginBrowser({ override: "/Applications/Brave Browser.app" }, probeFor({ https: null, apps }));
+    const apps = { "/Applications/Microsoft Edge.app": EDGE, "/Applications/Google Chrome.app": CHROME };
+    const app = resolveLoginBrowser({ override: "/Applications/Microsoft Edge.app" }, probeFor({ https: null, apps }));
     const exe = resolveLoginBrowser({ override: "/opt/chromium/chrome" }, probeFor({ https: null, apps, files: ["/opt/chromium/chrome"] }));
     const id = resolveLoginBrowser({ override: "com.google.Chrome" }, probeFor({ https: null, apps, spotlight: false }));
 
-    expect(app.browser.executablePath).toBe("/Applications/Brave Browser.app/Contents/MacOS/Brave Browser");
+    expect(app.browser.executablePath).toBe("/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge");
     expect(exe.browser).toEqual({ name: "chrome", executablePath: "/opt/chromium/chrome" });
     expect(id.browser.name).toBe("Google Chrome");
   });

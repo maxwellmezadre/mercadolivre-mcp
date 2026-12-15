@@ -15,11 +15,10 @@ mercadolivre login
 ```
 
 1. Descobre o seu navegador padrão. Ele precisa ser o Google Chrome ou outro
-   Chromium que exponha o DevTools: Brave, Microsoft Edge, Vivaldi, Chromium,
-   Opera. Safari e Firefox são outros motores; o Arc e o Dia são Chromium, mas
-   não respondem a `--remote-debugging-pipe` nem a `--remote-debugging-port`.
-   Nesses casos a ferramenta avisa e usa outro navegador compatível que já
-   esteja instalado, ou pede para instalar um.
+   Chromium que exponha o DevTools: Microsoft Edge, Vivaldi, Chromium, Opera.
+   Safari e Firefox são outros motores. Nesses casos a ferramenta avisa e usa
+   outro navegador compatível que já esteja instalado, ou pede para instalar
+   um.
 2. Abre esse navegador com um perfil próprio (`browser-profile/`, não o seu
    perfil do dia a dia) na página de compras.
 3. Você faz o login: senha, 2FA, captcha, o que o site pedir. A ferramenta
@@ -35,19 +34,13 @@ mercadolivre login
 ## Importando de um navegador já logado (macOS)
 
 ```sh
-mercadolivre login --from-browser chrome    # nook | dia | arc | chrome | chromium | brave | edge
+mercadolivre login --from-browser chrome    # chrome | chromium | edge
 ```
-
-No Nook (WebKit), lê os cookies que ele grava sem criptografia em
-`~/Library/WebKit/com.gstudios.nook` e os de sessão em
-`~/Library/Application Support/com.gstudios.nook/SessionCookies`; a sessão usa o
-user agent do Safari instalado, como o Nook. Sem Keychain, sem diálogo.
 
 O Chromium no macOS cifra os cookies com uma chave guardada no Keychain
 ("Chrome Safe Storage"). O comando pede essa chave ao sistema (o macOS mostra o
 diálogo de permissão uma vez), decifra os cookies do Mercado Livre e salva o
-jar. Nenhuma janela é aberta e nenhuma senha é lida. É o caminho que serve
-para o Arc, que a janela de login não consegue automatizar.
+jar. Nenhuma janela é aberta e nenhuma senha é lida.
 
 Ressalva: a sessão passa a ser compartilhada com aquele navegador. Se o site
 rotacionar um cookie de um lado, o outro pode cair; reimportar resolve.

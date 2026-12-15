@@ -99,9 +99,9 @@ describe("crypto primitives", () => {
 
 describe("browser locations", () => {
   test("maps browsers to their cookie database and keychain service", () => {
-    expect(cookieDbPath("arc", "/Users/me")).toBe("/Users/me/Library/Application Support/Arc/User Data/Default/Cookies");
+    expect(cookieDbPath("edge", "/Users/me")).toBe("/Users/me/Library/Application Support/Microsoft Edge/Default/Cookies");
     expect(cookieDbPath("chrome", "/Users/me")).toBe("/Users/me/Library/Application Support/Google/Chrome/Default/Cookies");
-    expect(keychainService("arc")).toBe("Arc Safe Storage");
+    expect(keychainService("edge")).toBe("Microsoft Edge Safe Storage");
     expect(keychainService("chrome")).toBe("Chrome Safe Storage");
   });
 
@@ -158,14 +158,14 @@ describe("importFromBrowser", () => {
     const lastVersionPath = join(configDir, "..", "Last Version");
     writeFileSync(lastVersionPath, "152.0.7977.836\n");
     const services: string[] = [];
-    const result = await importFromBrowser(ctx, { browser: "arc" }, {
+    const result = await importFromBrowser(ctx, { browser: "chrome" }, {
       platform: "darwin",
       readKeychainPassword: async (service) => (services.push(service), "pw"),
       dbPath,
       lastVersionPath,
     });
-    expect(services).toEqual(["Arc Safe Storage"]);
-    expect(result).toMatchObject({ browser: "Arc", cookieCount: 2, sessionFile: ctx.config.sessionPath });
+    expect(services).toEqual(["Chrome Safe Storage"]);
+    expect(result).toMatchObject({ browser: "Google Chrome", cookieCount: 2, sessionFile: ctx.config.sessionPath });
     expect(result.userAgent).toContain("Chrome/152.0.0.0");
     const reloaded = createSessionStore({ sessionPath: ctx.config.sessionPath, keyPath: ctx.config.keyPath });
     expect(reloaded.cookies().map((cookie) => cookie.name).sort()).toEqual(["orgnickp", "ssid"]);
@@ -178,7 +178,7 @@ describe("importFromBrowser", () => {
     mkdirSync(profileDir, { recursive: true });
     writeFileSync(join(profileDir, "Cookies"), "old device state");
     const dbPath = chromiumCookieDb([{ host: ".mercadolivre.com.br", name: "ssid", value: "secret" }]);
-    await importFromBrowser(ctx, { browser: "arc", fresh: true }, { platform: "darwin", readKeychainPassword: async () => "pw", dbPath });
+    await importFromBrowser(ctx, { browser: "chrome", fresh: true }, { platform: "darwin", readKeychainPassword: async () => "pw", dbPath });
     expect(existsSync(profileDir)).toBe(false);
     expect(ctx.session.cookies().map((cookie) => cookie.name)).toEqual(["ssid"]);
   });
@@ -186,7 +186,7 @@ describe("importFromBrowser", () => {
   test("refuses when the browser is not logged in to Mercado Livre", async () => {
     const { ctx } = importContext();
     const dbPath = chromiumCookieDb([{ host: ".mercadolivre.com.br", name: "orgnickp", value: "NICK" }]);
-    const error = await importFromBrowser(ctx, { browser: "arc" }, { platform: "darwin", readKeychainPassword: async () => "pw", dbPath }).catch((caught: unknown) => caught);
+    const error = await importFromBrowser(ctx, { browser: "chrome" }, { platform: "darwin", readKeychainPassword: async () => "pw", dbPath }).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(LoginError);
     expect((error as Error).message).toMatch(/não está logado/);
     expect(ctx.session.hasSession()).toBe(false);
@@ -194,6 +194,6 @@ describe("importFromBrowser", () => {
 
   test("only macOS is supported for now", async () => {
     const { ctx } = importContext();
-    await expect(importFromBrowser(ctx, { browser: "arc" }, { platform: "linux", readKeychainPassword: async () => "pw" })).rejects.toThrow(/macOS/);
+    await expect(importFromBrowser(ctx, { browser: "chrome" }, { platform: "linux", readKeychainPassword: async () => "pw" })).rejects.toThrow(/macOS/);
   });
 });

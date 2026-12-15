@@ -9,11 +9,9 @@ import { LoginError } from "../core/errors.js";
 import type { Logger } from "../core/logger.js";
 import type { LoginResult } from "./login.js";
 import { isMercadoLivre, SESSION_DOMAIN, type SessionCookie, type SessionStore } from "./store.js";
-import { nookUserAgent, readNookCookies } from "./webkit-cookies.js";
 
-// Alternative to the headed login: reuse the session of a browser the user is
-// ALREADY logged in with (Nook, Dia, Arc, Chrome, Brave, Edge, Chromium). Nook
-// is WebKit and keeps its cookies unencrypted (see webkit-cookies.ts).
+// Alternative to the headed login: reuse the session of a Chromium-based
+// browser the user is ALREADY logged in with (Chrome, Edge, Chromium).
 // Chromium on macOS encrypts cookie values with AES-128-CBC using
 // a key derived from a per-browser password kept in the Keychain ("<Browser>
 // Safe Storage"); the user grants access once through the macOS dialog.
@@ -26,14 +24,10 @@ import { nookUserAgent, readNookCookies } from "./webkit-cookies.js";
 
 export const BROWSERS = IMPORT_BROWSERS;
 export type BrowserId = ImportBrowser;
-type ChromiumBrowser = Exclude<BrowserId, "nook">;
 
-const LOCATIONS: Record<ChromiumBrowser, { label: string; dir: string; service: string }> = {
-  dia: { label: "Dia", dir: "Dia/User Data", service: "Dia Safe Storage" },
-  arc: { label: "Arc", dir: "Arc/User Data", service: "Arc Safe Storage" },
+const LOCATIONS: Record<BrowserId, { label: string; dir: string; service: string }> = {
   chrome: { label: "Google Chrome", dir: "Google/Chrome", service: "Chrome Safe Storage" },
   chromium: { label: "Chromium", dir: "Chromium", service: "Chromium Safe Storage" },
-  brave: { label: "Brave", dir: "BraveSoftware/Brave-Browser", service: "Brave Safe Storage" },
   edge: { label: "Microsoft Edge", dir: "Microsoft Edge", service: "Microsoft Edge Safe Storage" },
 };
 
@@ -44,11 +38,11 @@ const WINDOWS_EPOCH_OFFSET_SECONDS = 11_644_473_600;
 /** The HttpOnly session cookie; without it the jar authenticates nothing. */
 const SESSION_COOKIE = "ssid";
 
-export const browserLabel = (browser: BrowserId): string => (browser === "nook" ? "Nook" : LOCATIONS[browser].label);
-export const keychainService = (browser: ChromiumBrowser): string => LOCATIONS[browser].service;
-export const cookieDbPath = (browser: ChromiumBrowser, home = homedir()): string =>
+export const browserLabel = (browser: BrowserId): string => LOCATIONS[browser].label;
+export const keychainService = (browser: BrowserId): string => LOCATIONS[browser].service;
+export const cookieDbPath = (browser: BrowserId, home = homedir()): string =>
   join(home, APP_SUPPORT, LOCATIONS[browser].dir, "Default", "Cookies");
-export const lastVersionPath = (browser: ChromiumBrowser, home = homedir()): string =>
+export const lastVersionPath = (browser: BrowserId, home = homedir()): string =>
   join(home, APP_SUPPORT, LOCATIONS[browser].dir, "Last Version");
 
 /** Chromium/macOS: PBKDF2-SHA1(password, "saltysalt", 1003 iterations, 16 bytes). */
@@ -178,8 +172,6 @@ export type ImportDeps = {
   readKeychainPassword?: (service: string) => Promise<string>;
   dbPath?: string;
   lastVersionPath?: string;
-  /** Home directory holding Nook's cookie files (tests). */
-  home?: string;
 };
 
 export async function importFromBrowser(
@@ -191,30 +183,23 @@ export async function importFromBrowser(
   const label = browserLabel(opts.browser);
   if ((deps.platform ?? process.platform) !== "darwin") {
     throw new LoginError(
-      "Importar cookies do navegador só funciona no macOS por enquanto. Use `mercadolivre login` com o Chrome.",
+      "Importar cookies do navegador só funciona no macOS por enquanto (a chave fica no Keychain). Use `mercadolivre login` com o Chrome.",
     );
   }
   if (opts.fresh) rmSync(ctx.config.browserProfileDir, { recursive: true, force: true });
-  let cookies: SessionCookie[];
-  let userAgent: string;
-  if (opts.browser === "nook") {
-    cookies = readNookCookies(deps.home ? { home: deps.home } : {});
-    userAgent = nookUserAgent();
-  } else {
-    const dbPath = deps.dbPath ?? cookieDbPath(opts.browser);
-    if (!existsSync(dbPath)) {
-      // Before the Keychain: a missing browser must not cost the user a permission dialog.
-      throw new LoginError(
-        `Banco de cookies não encontrado em ${dbPath}. O ${label} está instalado e já foi aberto alguma vez?`,
-      );
-    }
-    const service = keychainService(opts.browser);
-    report(`Lendo a chave "${service}" do Keychain. O macOS pode pedir permissão.`);
-    const password = await (deps.readKeychainPassword ?? readKeychainPassword)(service);
-    cookies = readBrowserCookies(dbPath, deriveKey(password));
-    const versionFile = deps.lastVersionPath ?? lastVersionPath(opts.browser);
-    userAgent = userAgentFor(existsSync(versionFile) ? readFileSync(versionFile, "utf8").trim() : FALLBACK_CHROMIUM_VERSION);
+  const dbPath = deps.dbPath ?? cookieDbPath(opts.browser);
+  if (!existsSync(dbPath)) {
+    // Before the Keychain: a missing browser must not cost the user a permission dialog.
+    throw new LoginError(
+      `Banco de cookies não encontrado em ${dbPath}. O ${label} está instalado e já foi aberto alguma vez?`,
+    );
   }
+  const service = keychainService(opts.browser);
+  report(`Lendo a chave "${service}" do Keychain. O macOS pode pedir permissão.`);
+  const password = await (deps.readKeychainPassword ?? readKeychainPassword)(service);
+  const cookies = readBrowserCookies(dbPath, deriveKey(password));
+  const versionFile = deps.lastVersionPath ?? lastVersionPath(opts.browser);
+  const userAgent = userAgentFor(existsSync(versionFile) ? readFileSync(versionFile, "utf8").trim() : FALLBACK_CHROMIUM_VERSION);
   if (!cookies.some((cookie) => cookie.name === SESSION_COOKIE && cookie.value !== "")) {
     throw new LoginError(
       `O ${label} não está logado no Mercado Livre (cookie ${SESSION_COOKIE} ausente para ${SESSION_DOMAIN}). ` +

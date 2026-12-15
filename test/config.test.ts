@@ -55,7 +55,7 @@ describe("loadConfig overrides", () => {
         MERCADOLIVRE_LOG_FILE: "/tmp/ml.log",
         MERCADOLIVRE_EXPORT_DIR: "/tmp/nfe",
         MERCADOLIVRE_USER_AGENT: "UA/1.0",
-        MERCADOLIVRE_LOGIN_BROWSER: "/Applications/Arc.app",
+        MERCADOLIVRE_LOGIN_BROWSER: "/Applications/Google Chrome.app",
         MERCADOLIVRE_IMPORT_BROWSER: "Chrome",
         MERCADOLIVRE_READ_ONLY: "yes",
         MERCADOLIVRE_SESSION_KEY: Buffer.alloc(32, 1).toString("base64"),
@@ -70,7 +70,7 @@ describe("loadConfig overrides", () => {
     expect(config.logFile).toBe("/tmp/ml.log");
     expect(config.exportDir).toBe("/tmp/nfe");
     expect(config.userAgent).toBe("UA/1.0");
-    expect(config.loginBrowser).toBe("/Applications/Arc.app");
+    expect(config.loginBrowser).toBe("/Applications/Google Chrome.app");
     expect(config.importBrowser).toBe("chrome");
     expect(config.readOnly).toBe(true);
     expect(config.sessionKey).toBe(Buffer.alloc(32, 1).toString("base64"));

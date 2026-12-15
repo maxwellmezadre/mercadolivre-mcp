@@ -89,12 +89,11 @@ mercadolivre login --from-browser chrome  # importa a sessão de um navegador j�
 ```
 
 O primeiro abre o navegador padrão do sistema, que precisa ser o Google Chrome
-ou outro Chromium que exponha o DevTools (Brave, Edge, Vivaldi, Chromium).
-Safari e Firefox são outros motores, e o Arc não aceita automação: nesses casos
-a ferramenta avisa e usa outro navegador compatível que já esteja instalado. O
-segundo é o mais rápido se você já usa o site no Chrome, no Arc, no Brave ou no
-Edge: ele lê os cookies pelo Keychain (o macOS pede permissão uma vez) e não
-abre janela nenhuma.
+ou outro Chromium que exponha o DevTools (Edge, Vivaldi, Chromium). Safari e
+Firefox são outros motores: nesses casos a ferramenta avisa e usa outro
+navegador compatível que já esteja instalado. O segundo é o mais rápido se você
+já usa o site no Chrome ou no Edge: ele lê os cookies pelo Keychain (o macOS
+pede permissão uma vez) e não abre janela nenhuma.
 
 A sessão é gravada cifrada com AES-256-GCM em
 `~/.config/mercadolivre-mcp/session.enc` (0600). Sem navegador nenhum,
@@ -156,7 +155,7 @@ Todas opcionais. A tabela completa está em
 | `MERCADOLIVRE_SESSION_KEY` | gerada em `session.key` | Chave AES em base64 de 32 bytes |
 | `MERCADOLIVRE_EXPORT_DIR` | `~/Downloads/mercadolivre-export` | O único diretório onde `export`, `download_invoice` e `export_invoices` escrevem |
 | `MERCADOLIVRE_READ_ONLY` | `0` | Não registra as tools que escrevem em disco |
-| `MERCADOLIVRE_IMPORT_BROWSER` | — | `nook` \| `dia` \| `arc` \| `chrome` \| `chromium` \| `brave` \| `edge`: o `login` importa daí |
+| `MERCADOLIVRE_IMPORT_BROWSER` | — | `chrome` \| `chromium` \| `edge`: o `login` importa daí |
 | `MERCADOLIVRE_LOGIN_BROWSER` | navegador padrão | Navegador da janela de login: `.app`, executável ou bundle id |
 | `MERCADOLIVRE_COOKIE` | — | Header `Cookie` completo; vence a sessão salva e nunca é gravado |
 | `MERCADOLIVRE_MIN_INTERVAL_MS` | `1200` | Intervalo mínimo entre requisições |

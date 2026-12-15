@@ -6,12 +6,10 @@ import { LoginError } from "../core/errors.js";
 
 // Which browser the login drives (F-2). The user's DEFAULT browser is used
 // when Playwright can drive it through `executablePath`: Google Chrome,
-// Brave, Microsoft Edge, Vivaldi, Chromium, Opera. Safari and Firefox are
-// different engines; Arc and Dia are Chromium based but do not expose a
-// DevTools connection (measured: neither --remote-debugging-pipe nor
-// --remote-debugging-port answers), so they cannot be driven either. In those
-// cases another installed compatible browser is used with a warning, or the
-// user is told what to install (or to set MERCADOLIVRE_LOGIN_BROWSER).
+// Microsoft Edge, Vivaldi, Chromium, Opera. Safari and Firefox are different
+// engines, so they cannot be driven. In those cases another installed
+// compatible browser is used with a warning, or the user is told what to
+// install (or to set MERCADOLIVRE_LOGIN_BROWSER).
 // Everything that touches the OS goes through a `Probe`, replaceable in tests.
 
 export type Probe = {
@@ -64,7 +62,6 @@ export type DefaultBrowser = {
 /** Drivable browsers, in fallback preference order. Ids lowercase (LaunchServices stores them so). */
 const DRIVABLE_MAC: Array<{ id: string; name: string }> = [
   { id: "com.google.chrome", name: "Google Chrome" },
-  { id: "com.brave.browser", name: "Brave Browser" },
   { id: "com.microsoft.edgemac", name: "Microsoft Edge" },
   { id: "org.chromium.chromium", name: "Chromium" },
   { id: "com.vivaldi.vivaldi", name: "Vivaldi" },
@@ -76,14 +73,6 @@ const DRIVABLE_MAC: Array<{ id: string; name: string }> = [
 
 /** Known browsers that cannot be driven, with the reason shown to the user. */
 const NOT_DRIVABLE_MAC: Record<string, { name: string; reason: string }> = {
-  "company.thebrowser.browser": {
-    name: "Arc",
-    reason: "o Arc é baseado em Chromium, mas não expõe uma conexão DevTools, então não pode ser automatizado",
-  },
-  "company.thebrowser.dia": {
-    name: "Dia",
-    reason: "o Dia é baseado em Chromium, mas não expõe uma conexão DevTools, então não pode ser automatizado",
-  },
   "com.apple.safari": { name: "Safari", reason: "o Safari não é baseado em Chromium" },
   "org.mozilla.firefox": { name: "Firefox", reason: "o Firefox não é baseado em Chromium" },
   "org.mozilla.firefoxdeveloperedition": { name: "Firefox Developer Edition", reason: "o Firefox não é baseado em Chromium" },
@@ -94,7 +83,6 @@ const NOT_DRIVABLE_MAC: Record<string, { name: string; reason: string }> = {
 const DRIVABLE_LINUX: Array<{ desktop: RegExp; bins: string[]; name: string }> = [
   { desktop: /^google-chrome/, bins: ["google-chrome", "google-chrome-stable"], name: "Google Chrome" },
   { desktop: /^chromium/, bins: ["chromium", "chromium-browser"], name: "Chromium" },
-  { desktop: /^brave/, bins: ["brave-browser", "brave"], name: "Brave Browser" },
   { desktop: /^microsoft-edge/, bins: ["microsoft-edge", "microsoft-edge-stable"], name: "Microsoft Edge" },
   { desktop: /^vivaldi/, bins: ["vivaldi", "vivaldi-stable"], name: "Vivaldi" },
   { desktop: /^opera/, bins: ["opera"], name: "Opera" },
@@ -113,7 +101,7 @@ const DRIVABLE_WINDOWS: Array<{ name: string; paths: string[] }> = [
 
 export const INSTALL_HINT =
   "O login abre o seu navegador padrão, que precisa ser o Google Chrome ou outro navegador baseado em Chromium " +
-  "que exponha o DevTools (Brave, Microsoft Edge, Vivaldi, Chromium). Instale um deles (https://www.google.com/chrome) " +
+  "que exponha o DevTools (Microsoft Edge, Vivaldi, Chromium). Instale um deles (https://www.google.com/chrome) " +
   "e defina como padrão, ou aponte MERCADOLIVRE_LOGIN_BROWSER para o .app ou o executável. " +
   "Sem navegador nenhum, use `mercadolivre login --from-browser chrome` ou MERCADOLIVRE_COOKIE.";
 
