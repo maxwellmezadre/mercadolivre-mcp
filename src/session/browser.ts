@@ -107,7 +107,7 @@ export const INSTALL_HINT =
 
 // ------------------------------------------------------------------- macOS
 
-function macHandlerId(probe: Probe): string {
+export function macHandlerId(probe: Probe): string {
   const plist = join(
     probe.home,
     "Library",

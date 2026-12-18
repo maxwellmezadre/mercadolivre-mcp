@@ -8,10 +8,11 @@ navegador (via `storageState` do Playwright) ou o banco de cookies dele
 entregam a sessão completa. Copiar `document.cookie` à mão produz um jar que
 não autentica nada.
 
-## O caminho normal
+## Pela janela
 
 ```sh
-mercadolivre login
+mercadolivre login                                   # navegador padrão sem suporte a import
+MERCADOLIVRE_IMPORT_BROWSER=none mercadolivre login  # sempre a janela
 ```
 
 1. Descobre o seu navegador padrão. Ele precisa ser o Google Chrome ou outro
@@ -34,8 +35,12 @@ mercadolivre login
 ## Importando de um navegador já logado (macOS)
 
 ```sh
-mercadolivre login --from-browser chrome    # chrome | chromium | edge
+mercadolivre login --from-browser chrome    # chrome | chromium | edge | ardia
 ```
+
+Sem `--from-browser`, o `login` importa do navegador padrão do macOS quando ele é um
+desses. Se não for, abre a janela. `MERCADOLIVRE_IMPORT_BROWSER` fixa um navegador, e
+`MERCADOLIVRE_IMPORT_BROWSER=none` usa sempre a janela.
 
 O Chromium no macOS cifra os cookies com uma chave guardada no Keychain
 ("Chrome Safe Storage"). O comando pede essa chave ao sistema (o macOS mostra o
@@ -44,8 +49,6 @@ jar. Nenhuma janela é aberta e nenhuma senha é lida.
 
 Ressalva: a sessão passa a ser compartilhada com aquele navegador. Se o site
 rotacionar um cookie de um lado, o outro pode cair; reimportar resolve.
-`MERCADOLIVRE_IMPORT_BROWSER=chrome` torna isso o padrão do `login`, inclusive
-pela tool MCP.
 
 ## Sem navegador
 

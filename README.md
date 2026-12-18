@@ -47,8 +47,8 @@ bun run setup
 O `setup` compila o binário para `~/.local/bin/mercadolivre`, registra o
 servidor MCP `mercadolivre` no seu `~/.claude.json` (escopo de usuário, com
 caminho absoluto) e instala a Skill em `~/.claude/skills/mercadolivre-mcp/`.
-Rode de novo para atualizar. Com `--import-browser chrome` o registro já sai
-com `MERCADOLIVRE_IMPORT_BROWSER=chrome`.
+Rode de novo para atualizar. A sessão vem do navegador padrão do macOS; para
+fixar outro, use `--import-browser chrome`.
 
 ### npm
 
@@ -84,16 +84,16 @@ são esses mesmos, para Linux, macOS e Windows.
 A senha nunca passa por aqui. Dois caminhos:
 
 ```sh
-mercadolivre login                        # abre o seu navegador padrão para você entrar
+mercadolivre login                        # usa o seu navegador padrão
 mercadolivre login --from-browser chrome  # importa a sessão de um navegador já logado (macOS)
 ```
 
-O primeiro abre o navegador padrão do sistema, que precisa ser o Google Chrome
-ou outro Chromium que exponha o DevTools (Edge, Vivaldi, Chromium). Safari e
+No macOS, o primeiro importa a sessão do navegador padrão quando ele é o Chrome, o
+Chromium, o Edge ou o Ardia. Se não for, abre uma janela para você entrar: no
+navegador padrão, se ele for um Chromium que exponha o DevTools (como o Vivaldi). Safari e
 Firefox são outros motores: nesses casos a ferramenta avisa e usa outro
-navegador compatível que já esteja instalado. O segundo é o mais rápido se você
-já usa o site no Chrome ou no Edge: ele lê os cookies pelo Keychain (o macOS
-pede permissão uma vez) e não abre janela nenhuma.
+navegador compatível que já esteja instalado. O import lê os cookies pelo
+Keychain (o macOS pede permissão uma vez) e não abre janela nenhuma.
 
 A sessão é gravada cifrada com AES-256-GCM em
 `~/.config/mercadolivre-mcp/session.enc` (0600). Sem navegador nenhum,
@@ -155,7 +155,7 @@ Todas opcionais. A tabela completa está em
 | `MERCADOLIVRE_SESSION_KEY` | gerada em `session.key` | Chave AES em base64 de 32 bytes |
 | `MERCADOLIVRE_EXPORT_DIR` | `~/Downloads/mercadolivre-export` | O único diretório onde `export`, `download_invoice` e `export_invoices` escrevem |
 | `MERCADOLIVRE_READ_ONLY` | `0` | Não registra as tools que escrevem em disco |
-| `MERCADOLIVRE_IMPORT_BROWSER` | — | `chrome` \| `chromium` \| `edge`: o `login` importa daí |
+| `MERCADOLIVRE_IMPORT_BROWSER` | navegador padrão do macOS | Navegador de onde o `login` importa a sessão (macOS): `chrome`, `chromium`, `edge` ou `ardia`; `none` abre a janela |
 | `MERCADOLIVRE_LOGIN_BROWSER` | navegador padrão | Navegador da janela de login: `.app`, executável ou bundle id |
 | `MERCADOLIVRE_COOKIE` | — | Header `Cookie` completo; vence a sessão salva e nunca é gravado |
 | `MERCADOLIVRE_MIN_INTERVAL_MS` | `1200` | Intervalo mínimo entre requisições |

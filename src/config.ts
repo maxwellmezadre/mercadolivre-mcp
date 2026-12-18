@@ -2,6 +2,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { type Static, Type } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
+import { macHandlerId, systemProbe } from "./session/browser.js";
 
 // AR-9: TypeBox is the single source of truth for the config. The schema
 // describes the PARSED object (numbers, resolved paths), not the raw env
@@ -10,8 +11,16 @@ import { Value } from "@sinclair/typebox/value";
 // tools fail with an actionable SessionError at call time, not at boot (NFR-9).
 
 /** Chromium-based browsers whose cookie store can be imported (macOS). */
-export const IMPORT_BROWSERS = ["chrome", "chromium", "edge"] as const;
+export const IMPORT_BROWSERS = ["chrome", "chromium", "edge", "ardia"] as const;
 export type ImportBrowser = (typeof IMPORT_BROWSERS)[number];
+
+/** Bundle ids as LaunchServices stores them (lowercase). */
+const BUNDLE_IDS: Record<string, ImportBrowser> = {
+  "com.google.chrome": "chrome",
+  "org.chromium.chromium": "chromium",
+  "com.microsoft.edgemac": "edge",
+  "com.ardia.browser": "ardia",
+};
 
 export const SESSION_KEY_BYTES = 32;
 
@@ -111,12 +120,20 @@ function readBool(problems: string[], env: Env, key: string, fallback: boolean):
   return fallback;
 }
 
+/** The macOS default browser, when its session can be imported. */
+function systemBrowser(home: string | undefined): ImportBrowser | undefined {
+  if (!home || process.platform !== "darwin") return undefined;
+  return BUNDLE_IDS[macHandlerId({ ...systemProbe, home })];
+}
+
+/** The variable wins; `none` keeps the login window; unset follows the system default browser. */
 function readImportBrowser(problems: string[], env: Env): ImportBrowser | undefined {
   const raw = readOptional(env, "MERCADOLIVRE_IMPORT_BROWSER");
-  if (raw === undefined) return undefined;
+  if (raw === undefined) return systemBrowser(env.HOME);
   const value = raw.toLowerCase();
+  if (value === "none") return undefined;
   if ((IMPORT_BROWSERS as readonly string[]).includes(value)) return value as ImportBrowser;
-  problems.push(`MERCADOLIVRE_IMPORT_BROWSER deve ser ${IMPORT_BROWSERS.join("|")}, veio "${raw}"`);
+  problems.push(`MERCADOLIVRE_IMPORT_BROWSER deve ser ${IMPORT_BROWSERS.join("|")}|none, veio "${raw}"`);
   return undefined;
 }
 
